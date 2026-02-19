@@ -1,0 +1,49 @@
+services:
+  python_selenium:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: python_selenium:development
+    container_name: python_selenium
+    command: pytest
+    links:
+      - selenoid
+    network_mode: bridge
+    volumes:
+      - .:/app
+    depends_on:
+      - selenoid
+      - selenoid-ui
+
+  selenoid:
+    image: aerokube/selenoid:1.11.3
+    container_name: selenoid
+    ports:
+      - "4444:4444"
+    network_mode: bridge
+    dns: 8.8.8.8
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./selenoid/browsers.json:/etc/selenoid/browsers.json:ro"
+    environment:
+      TZ: "America/Sao_Paulo"
+    command: >
+      -conf /etc/selenoid/browsers.json
+      -limit 10
+
+  selenoid-ui:
+    image: aerokube/selenoid-ui:1.10.11
+    container_name: selenoid-ui
+    ports:
+      - "8080:8080"
+    links:
+      - selenoid
+    network_mode: bridge
+    dns: 8.8.8.8
+    environment:
+      TZ: "America/Sao_Paulo"
+    command: >
+      --selenoid-uri http://selenoid:4444 --allowed-origin *
+    depends_on:
+      - selenoid
